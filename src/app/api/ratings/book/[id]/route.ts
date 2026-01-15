@@ -10,12 +10,15 @@ export async function POST(
     const body = await request.json();
     const { rating } = body;
 
-    // Validate rating
-    if (rating !== null && (rating < 1 || rating > 5)) {
-      return NextResponse.json(
-        { error: 'Rating must be between 1 and 5' },
-        { status: 400 }
-      );
+    // Validate rating (0.5 increments from 0.5 to 5)
+    if (rating !== null) {
+      const isValidHalfStar = rating >= 0.5 && rating <= 5 && (rating * 2) === Math.round(rating * 2);
+      if (!isValidHalfStar) {
+        return NextResponse.json(
+          { error: 'Rating must be between 0.5 and 5 in 0.5 increments' },
+          { status: 400 }
+        );
+      }
     }
 
     // Check book exists

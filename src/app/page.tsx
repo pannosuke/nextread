@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { RecommendationCard } from '@/components/RecommendationCard';
+import { CurrentlyReading } from '@/components/CurrentlyReading';
 import { RecommendationResponse, Stats } from '@/lib/types';
 import { Sparkles, BookOpen, Star, Users, RefreshCw, Trash2 } from 'lucide-react';
 
@@ -10,6 +11,7 @@ export default function HomePage() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currentlyReadingKey, setCurrentlyReadingKey] = useState(0);
 
   const fetchRecommendations = useCallback(async () => {
     try {
@@ -82,6 +84,13 @@ export default function HomePage() {
     }
   };
 
+  const handleMarkRead = () => {
+    // Refresh everything after marking a book as read
+    fetchRecommendations();
+    fetchStats();
+    setCurrentlyReadingKey(k => k + 1);
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -106,6 +115,15 @@ export default function HomePage() {
 
   return (
     <div className="space-y-8">
+      {/* Currently Reading */}
+      <CurrentlyReading
+        key={currentlyReadingKey}
+        onUpdate={() => {
+          fetchRecommendations();
+          fetchStats();
+        }}
+      />
+
       {/* Stats Bar */}
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -170,6 +188,7 @@ export default function HomePage() {
             recommendation={recommendation.recommendation}
             onRate={handleRate}
             onSkip={handleSkip}
+            onMarkRead={handleMarkRead}
             featured
           />
         ) : (
@@ -194,6 +213,7 @@ export default function HomePage() {
                 recommendation={alt}
                 onRate={handleRate}
                 onSkip={handleSkip}
+                onMarkRead={handleMarkRead}
               />
             ))}
           </div>

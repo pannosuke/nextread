@@ -3,6 +3,21 @@
 const ABS_URL = process.env.ABS_URL || 'http://localhost:13378';
 const ABS_API_KEY = process.env.ABS_API_KEY || '';
 
+// Strip HTML tags from descriptions
+function stripHtml(html: string | null | undefined): string | undefined {
+  if (!html) return undefined;
+  return html
+    .replace(/<[^>]*>/g, '') // Remove HTML tags
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ') // Normalize whitespace
+    .trim();
+}
+
 interface ABSLibrary {
   id: string;
   name: string;
@@ -45,9 +60,12 @@ interface ABSBookMedia {
 interface ABSBookMetadata {
   title: string;
   subtitle: string | null;
-  authors: Array<{ id: string; name: string }>;
-  narrators: string[];
-  series: Array<{ id: string; name: string; sequence: string | null }>;
+  authors?: Array<{ id: string; name: string }>;
+  authorName?: string; // Flat field from ABS API
+  narrators?: string[];
+  narratorName?: string; // Flat field from ABS API
+  series?: Array<{ id: string; name: string; sequence: string | null }>;
+  seriesName?: string; // Flat field like "Series Name #2"
   genres: string[];
   publishedYear: string | null;
   publishedDate: string | null;
@@ -79,11 +97,13 @@ interface ABSUser {
   mediaProgress: ABSMediaProgress[];
 }
 
-async function absRequest<T>(endpoint: string): Promise<T> {
+async function absRequest<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${ABS_URL}${endpoint}`, {
+    ...options,
     headers: {
       'Authorization': `Bearer ${ABS_API_KEY}`,
       'Content-Type': 'application/json',
+      ...options?.headers,
     },
   });
 
@@ -92,6 +112,18 @@ async function absRequest<T>(endpoint: string): Promise<T> {
   }
 
   return response.json();
+}
+
+// Mark a book as finished in Audiobookshelf
+export async function markBookFinishedInABS(libraryItemId: string): Promise<void> {
+  await absRequest(`/api/me/progress/${libraryItemId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({
+      isFinished: true,
+      progress: 1,
+      finishedAt: Date.now(),
+    }),
+  });
 }
 
 export async function getLibraries(): Promise<ABSLibrary[]> {
@@ -151,29 +183,50 @@ export async function syncLibrary(): Promise<{
             const metadata = item.media.metadata;
             const progress = progressMap.get(item.id);
 
-            // Get primary author
-            const primaryAuthor = metadata.authors?.[0];
-            const authorName = primaryAuthor?.name || 'Unknown Author';
+            // Get primary author - authorName is the flat field from ABS API
+            const authorName = metadata.authorName || metadata.authors?.[0]?.name || 'Unknown Author';
 
             // Track authors
-            if (primaryAuthor) {
+            if (authorName !== 'Unknown Author') {
               const existing = authorSet.get(authorName);
               if (existing) {
                 existing.bookCount++;
               } else {
+                const primaryAuthor = metadata.authors?.[0];
                 authorSet.set(authorName, {
-                  id: primaryAuthor.id || `author-${authorName.toLowerCase().replace(/\s+/g, '-')}`,
+                  id: primaryAuthor?.id || `author-${authorName.toLowerCase().replace(/\s+/g, '-')}`,
                   name: authorName,
                   bookCount: 1,
                 });
               }
             }
 
-            // Get primary series
-            const primarySeries = metadata.series?.[0];
+            // Get series info - parse from seriesName if available (format: "Series Name #2")
+            let seriesName: string | undefined;
+            let seriesSequence: number | undefined;
+            if (metadata.seriesName) {
+              const match = metadata.seriesName.match(/^(.+?)\s*#(\d+(?:\.\d+)?)$/);
+              if (match) {
+                seriesName = match[1].trim();
+                seriesSequence = parseFloat(match[2]);
+              } else {
+                seriesName = metadata.seriesName;
+              }
+            } else if (metadata.series?.[0]) {
+              const primarySeries = metadata.series[0];
+              seriesName = primarySeries.name;
+              seriesSequence = primarySeries.sequence ? parseFloat(primarySeries.sequence) : undefined;
+            }
+
+            // Get narrator
+            const narrator = metadata.narratorName || metadata.narrators?.join(', ');
 
             // Build cover URL
             const coverPath = item.media.coverPath ? await getItemCoverUrl(item.id) : undefined;
+
+            // Determine media types available
+            const hasAudio = (item.media.numAudioFiles || 0) > 0;
+            const ebookFormat = item.media.ebookFileFormat || undefined;
 
             upsertBook({
               id: item.id,
@@ -181,18 +234,20 @@ export async function syncLibrary(): Promise<{
               title: metadata.title,
               subtitle: metadata.subtitle || undefined,
               author_name: authorName,
-              narrator: metadata.narrators?.join(', ') || undefined,
-              series: primarySeries?.name || undefined,
-              series_sequence: primarySeries?.sequence ? parseFloat(primarySeries.sequence) : undefined,
+              narrator: narrator || undefined,
+              series: seriesName,
+              series_sequence: seriesSequence,
               genres: metadata.genres || [],
               tags: item.media.tags || [],
-              description: metadata.description || undefined,
+              description: stripHtml(metadata.description),
               cover_path: coverPath,
               duration: item.media.duration || 0,
               is_finished: progress?.isFinished || false,
               progress: progress?.progress || 0,
               date_added: item.addedAt ? new Date(item.addedAt).toISOString() : undefined,
               finished_at: progress?.finishedAt ? new Date(progress.finishedAt).toISOString() : undefined,
+              has_audio: hasAudio,
+              ebook_format: ebookFormat,
             });
 
             synced++;

@@ -3,10 +3,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Author } from '@/lib/types';
 import { StarRating } from '@/components/StarRating';
-import { Search, RefreshCw, User, BookOpen } from 'lucide-react';
+import { Search, RefreshCw, User, BookOpen, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
 
-type SortType = 'name' | 'rating' | 'book_count';
+type SortType = 'name' | 'rating' | 'book_count' | 'finished_count';
 
 export default function AuthorsPage() {
   const [authors, setAuthors] = useState<Author[]>([]);
@@ -86,6 +86,7 @@ export default function AuthorsPage() {
             <option value="name">Name</option>
             <option value="rating">Rating</option>
             <option value="book_count">Book Count</option>
+            <option value="finished_count">Books Read</option>
           </select>
           <button
             onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
@@ -134,10 +135,24 @@ export default function AuthorsPage() {
                     {author.name}
                   </Link>
 
-                  <div className="flex items-center gap-2 mt-1 text-sm text-muted">
-                    <BookOpen className="w-4 h-4" />
-                    <span>{author.book_count} book{author.book_count !== 1 ? 's' : ''}</span>
+                  <div className="flex items-center gap-3 mt-1 text-sm text-muted">
+                    <span className="flex items-center gap-1">
+                      <BookOpen className="w-4 h-4" />
+                      {author.book_count}
+                    </span>
+                    {(author.finished_count ?? 0) > 0 && (
+                      <span className="flex items-center gap-1 text-success">
+                        <CheckCircle className="w-4 h-4" />
+                        {author.finished_count} read
+                      </span>
+                    )}
                   </div>
+
+                  {author.last_read_title && (
+                    <p className="text-xs text-muted mt-1 line-clamp-1">
+                      Last read: {author.last_read_title}
+                    </p>
+                  )}
 
                   <div className="mt-2">
                     <StarRating

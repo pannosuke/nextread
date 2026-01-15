@@ -3,9 +3,9 @@
 import { useState, useEffect, use } from 'react';
 import { Book, Author } from '@/lib/types';
 import { StarRating } from '@/components/StarRating';
+import { MediaTypeIcons } from '@/components/MediaTypeIcons';
 import { BookOpen, Clock, User, ChevronLeft, CheckCircle, Tag } from 'lucide-react';
 import Link from 'next/link';
-import Image from 'next/image';
 
 function formatDuration(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
@@ -111,13 +111,11 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
         <div className="flex-shrink-0">
           <div className="w-48 md:w-64 aspect-[2/3] relative bg-card rounded-lg overflow-hidden border border-border mx-auto md:mx-0">
             {book.cover_path ? (
-              <Image
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
                 src={book.cover_path}
                 alt={book.title}
-                fill
-                className="object-cover"
-                sizes="(max-width: 768px) 192px, 256px"
-                priority
+                className="absolute inset-0 w-full h-full object-cover"
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center">
@@ -193,6 +191,13 @@ export default function BookDetailPage({ params }: { params: Promise<{ id: strin
 
           {/* Meta info */}
           <div className="flex flex-wrap gap-4 text-sm">
+            {(book.has_audio || book.ebook_format) && (
+              <MediaTypeIcons
+                hasAudio={book.has_audio}
+                ebookFormat={book.ebook_format}
+                size="md"
+              />
+            )}
             {book.duration > 0 && (
               <div className="flex items-center gap-2 text-muted">
                 <Clock className="w-4 h-4" />

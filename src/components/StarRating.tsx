@@ -1,7 +1,7 @@
 'use client';
 
-import { Star } from 'lucide-react';
-import { useState } from 'react';
+import { Star, StarHalf } from 'lucide-react';
+import { useState, useRef } from 'react';
 
 interface StarRatingProps {
   rating?: number;
@@ -21,14 +21,34 @@ export function StarRating({ rating, onRate, size = 'md', readonly = false }: St
 
   const displayRating = hoverRating ?? rating ?? 0;
 
-  const handleClick = (star: number) => {
+  const getHalfStarValue = (star: number, event: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const isLeftHalf = x < rect.width / 2;
+    return isLeftHalf ? star - 0.5 : star;
+  };
+
+  const handleClick = (star: number, event: React.MouseEvent<HTMLButtonElement>) => {
     if (readonly) return;
-    // Clicking the same star clears the rating
-    if (star === rating) {
+    const value = getHalfStarValue(star, event);
+    // Clicking the same rating clears it
+    if (value === rating) {
       onRate(null);
     } else {
-      onRate(star);
+      onRate(value);
     }
+  };
+
+  const handleMouseMove = (star: number, event: React.MouseEvent<HTMLButtonElement>) => {
+    if (readonly) return;
+    const value = getHalfStarValue(star, event);
+    setHoverRating(value);
+  };
+
+  const getStarFill = (star: number): 'full' | 'half' | 'empty' => {
+    if (displayRating >= star) return 'full';
+    if (displayRating >= star - 0.5) return 'half';
+    return 'empty';
   };
 
   return (
@@ -36,25 +56,37 @@ export function StarRating({ rating, onRate, size = 'md', readonly = false }: St
       className="flex gap-0.5"
       onMouseLeave={() => !readonly && setHoverRating(null)}
     >
-      {[1, 2, 3, 4, 5].map((star) => (
-        <button
-          key={star}
-          type="button"
-          onClick={() => handleClick(star)}
-          onMouseEnter={() => !readonly && setHoverRating(star)}
-          disabled={readonly}
-          className={`${readonly ? 'cursor-default' : 'cursor-pointer hover:scale-110'} transition-transform`}
-          aria-label={`Rate ${star} stars`}
-        >
-          <Star
-            className={`${sizeClasses[size]} ${
-              star <= displayRating
-                ? 'fill-star text-star'
-                : 'fill-transparent text-star-empty'
-            }`}
-          />
-        </button>
-      ))}
+      {[1, 2, 3, 4, 5].map((star) => {
+        const fill = getStarFill(star);
+        return (
+          <button
+            key={star}
+            type="button"
+            onClick={(e) => handleClick(star, e)}
+            onMouseMove={(e) => handleMouseMove(star, e)}
+            disabled={readonly}
+            className={`${readonly ? 'cursor-default' : 'cursor-pointer hover:scale-110'} transition-transform relative`}
+            aria-label={`Rate ${star} stars`}
+          >
+            {fill === 'half' ? (
+              <div className="relative">
+                <Star className={`${sizeClasses[size]} fill-transparent text-star-empty`} />
+                <div className="absolute inset-0 overflow-hidden w-1/2">
+                  <Star className={`${sizeClasses[size]} fill-star text-star`} />
+                </div>
+              </div>
+            ) : (
+              <Star
+                className={`${sizeClasses[size]} ${
+                  fill === 'full'
+                    ? 'fill-star text-star'
+                    : 'fill-transparent text-star-empty'
+                }`}
+              />
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }

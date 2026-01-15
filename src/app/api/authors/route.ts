@@ -5,7 +5,7 @@ export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     const search = searchParams.get('search');
-    const sortBy = searchParams.get('sortBy') || 'name'; // 'name', 'rating', 'book_count'
+    const sortBy = searchParams.get('sortBy') || 'name'; // 'name', 'rating', 'book_count', 'finished_count'
     const sortOrder = searchParams.get('sortOrder') || 'asc';
 
     let authors = getAllAuthors();
@@ -28,6 +28,9 @@ export async function GET(request: NextRequest) {
           break;
         case 'book_count':
           comparison = b.book_count - a.book_count;
+          break;
+        case 'finished_count':
+          comparison = (b.finished_count || 0) - (a.finished_count || 0);
           break;
         default:
           comparison = a.name.localeCompare(b.name);

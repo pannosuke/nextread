@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, Users, Sparkles, Library, RefreshCw } from 'lucide-react';
+import { BookOpen, Users, Sparkles, Library, RefreshCw, Upload } from 'lucide-react';
 import { useState } from 'react';
 
 export function Navbar() {
@@ -67,16 +67,26 @@ export function Navbar() {
             })}
           </div>
 
-          {/* Sync Button */}
-          <button
-            onClick={handleSync}
-            disabled={syncing}
-            className="flex items-center gap-2 px-3 py-2 rounded-md text-sm text-muted hover:text-foreground hover:bg-card-hover disabled:opacity-50"
-            title="Sync with Audiobookshelf"
-          >
-            <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">{syncing ? 'Syncing...' : 'Sync'}</span>
-          </button>
+          {/* Actions */}
+          <div className="flex items-center gap-1">
+            <Link
+              href="/import/goodreads"
+              className="flex items-center gap-2 px-3 py-2 rounded-md text-sm text-muted hover:text-foreground hover:bg-card-hover"
+              title="Import from Goodreads"
+            >
+              <Upload className="w-4 h-4" />
+              <span className="hidden md:inline">Import</span>
+            </Link>
+            <button
+              onClick={handleSync}
+              disabled={syncing}
+              className="flex items-center gap-2 px-3 py-2 rounded-md text-sm text-muted hover:text-foreground hover:bg-card-hover disabled:opacity-50"
+              title="Sync with Audiobookshelf"
+            >
+              <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
+              <span className="hidden md:inline">{syncing ? 'Syncing...' : 'Sync'}</span>
+            </button>
+          </div>
         </div>
       </div>
     </nav>

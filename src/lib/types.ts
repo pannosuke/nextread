@@ -16,6 +16,8 @@ export interface Book {
   progress: number;
   date_added?: string;
   finished_at?: string;
+  has_audio: boolean;
+  ebook_format?: string;
   rating?: number;
 }
 
@@ -27,6 +29,9 @@ export interface Author {
   image_path?: string;
   book_count: number;
   rating?: number;
+  finished_count?: number;
+  last_read_title?: string;
+  last_read_date?: string;
 }
 
 export interface Stats {

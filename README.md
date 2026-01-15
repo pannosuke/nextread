@@ -28,25 +28,29 @@ NextRead connects to your Audiobookshelf library and provides:
 
 ## Features
 
-### Phase 1: Core (MVP)
+### Phase 1: Core (MVP) ✅
 - [x] Connect to Audiobookshelf via API
 - [x] Display all books from library (read and unread)
-- [x] Star ratings for books (1-5 stars)
-- [x] Star ratings for authors (1-5 stars)
-- [ ] Basic "What's Next" recommendation based on ratings
+- [x] Star ratings for books (half-star increments, 0.5-5 stars)
+- [x] Star ratings for authors (half-star increments)
+- [x] Basic "What's Next" recommendation based on ratings
 - [x] Clean, responsive dark UI
 
-### Phase 2: Smart Recommendations
-- [ ] Genre/tag analysis from library
-- [ ] "Because you liked X" reasoning
-- [ ] Series awareness (next book in series priority)
-- [ ] Reading history analysis (pace, preferences)
+### Phase 2: Smart Recommendations ✅
+- [x] Genre/tag analysis from library
+- [x] "Because you liked X" reasoning with score explanations
+- [x] Series awareness (next book in series priority)
+- [x] Currently Listening module with progress tracking
+- [x] Context-aware sidebar recommendations (similar books vs. something different)
+- [x] Goodreads import for reading history (enhances author ratings)
+- [x] Reverse sync to ABS (mark books as read with required rating)
+- [x] Media type icons (audiobook/ebook availability)
 
 ### Phase 3: Discovery (Hardcover Integration)
 - [ ] Connect to Hardcover.app API
 - [ ] Import reading history to Hardcover
 - [ ] Pull recommendations from Hardcover
-- [ ] Check availability on AudiobookBay via Prowlarr
+- [ ] Non-library book recommendations
 
 ### Phase 4: Acquisition
 - [ ] Prowlarr integration for availability checking

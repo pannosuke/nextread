@@ -2,9 +2,9 @@
 
 import { Book } from '@/lib/types';
 import { StarRating } from './StarRating';
+import { MediaTypeIcons } from './MediaTypeIcons';
 import { CheckCircle, Clock, BookOpen } from 'lucide-react';
 import Link from 'next/link';
-import Image from 'next/image';
 
 interface BookCardProps {
   book: Book;
@@ -26,12 +26,11 @@ export function BookCard({ book, onRate }: BookCardProps) {
       <Link href={`/book/${book.id}`}>
         <div className="aspect-[2/3] relative bg-background">
           {book.cover_path ? (
-            <Image
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
               src={book.cover_path}
               alt={book.title}
-              fill
-              className="object-cover"
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+              className="absolute inset-0 w-full h-full object-cover"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-card">
@@ -85,12 +84,15 @@ export function BookCard({ book, onRate }: BookCardProps) {
             onRate={(rating) => onRate(book.id, rating)}
             size="sm"
           />
-          {book.duration > 0 && (
-            <span className="text-xs text-muted flex items-center gap-1">
-              <Clock className="w-3 h-3" />
-              {formatDuration(book.duration)}
-            </span>
-          )}
+          <div className="flex items-center gap-1.5">
+            <MediaTypeIcons hasAudio={book.has_audio} ebookFormat={book.ebook_format} size="sm" />
+            {book.duration > 0 && (
+              <span className="text-xs text-muted flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                {formatDuration(book.duration)}
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </div>
