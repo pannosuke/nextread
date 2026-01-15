@@ -248,6 +248,7 @@ export async function syncLibrary(): Promise<{
               finished_at: progress?.finishedAt ? new Date(progress.finishedAt).toISOString() : undefined,
               has_audio: hasAudio,
               ebook_format: ebookFormat,
+              last_update: progress?.lastUpdate || undefined,
             });
 
             synced++;

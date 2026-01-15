@@ -18,6 +18,7 @@ export interface Book {
   finished_at?: string;
   has_audio: boolean;
   ebook_format?: string;
+  last_update?: number;
   rating?: number;
 }
 

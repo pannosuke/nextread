@@ -54,6 +54,11 @@ function initializeSchema() {
   } catch {
     // Column already exists
   }
+  try {
+    database.exec(`ALTER TABLE books ADD COLUMN last_update INTEGER`);
+  } catch {
+    // Column already exists
+  }
 
   // Authors table
   database.exec(`
@@ -155,6 +160,7 @@ export interface Book {
   finished_at?: string;
   has_audio: boolean;
   ebook_format?: string;
+  last_update?: number;
   rating?: number;
 }
 
@@ -231,8 +237,8 @@ export function bookExistsInLibrary(title: string, authorName?: string): boolean
 export function upsertBook(book: Omit<Book, 'rating'>): void {
   const db = getDb();
   db.prepare(`
-    INSERT INTO books (id, abs_id, title, subtitle, author_name, narrator, series, series_sequence, genres, tags, description, cover_path, duration, is_finished, progress, date_added, finished_at, has_audio, ebook_format, last_synced)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+    INSERT INTO books (id, abs_id, title, subtitle, author_name, narrator, series, series_sequence, genres, tags, description, cover_path, duration, is_finished, progress, date_added, finished_at, has_audio, ebook_format, last_update, last_synced)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
     ON CONFLICT(abs_id) DO UPDATE SET
       title = excluded.title,
       subtitle = excluded.subtitle,
@@ -251,6 +257,7 @@ export function upsertBook(book: Omit<Book, 'rating'>): void {
       finished_at = excluded.finished_at,
       has_audio = excluded.has_audio,
       ebook_format = excluded.ebook_format,
+      last_update = excluded.last_update,
       last_synced = CURRENT_TIMESTAMP
   `).run(
     book.id,
@@ -271,7 +278,8 @@ export function upsertBook(book: Omit<Book, 'rating'>): void {
     book.date_added || null,
     book.finished_at || null,
     book.has_audio ? 1 : 0,
-    book.ebook_format || null
+    book.ebook_format || null,
+    book.last_update || null
   );
 }
 
@@ -411,7 +419,7 @@ export function clearSkippedBooks(): void {
   db.prepare('DELETE FROM skipped_books').run();
 }
 
-// Currently reading - book with progress > 0 and not finished, ordered by most progress
+// Currently reading - book with progress > 0 and not finished, ordered by most recently listened
 export function getCurrentlyReading(): Book | null {
   const db = getDb();
   const row = db.prepare(`
@@ -419,7 +427,7 @@ export function getCurrentlyReading(): Book | null {
     FROM books b
     LEFT JOIN book_ratings br ON b.id = br.book_id
     WHERE b.is_finished = 0 AND b.progress > 0
-    ORDER BY b.progress DESC
+    ORDER BY b.last_update DESC NULLS LAST, b.progress DESC
     LIMIT 1
   `).get() as Record<string, unknown> | undefined;
 
