@@ -18,9 +18,9 @@ NextRead connects to your Audiobookshelf library and provides:
 
 ## Tech Stack
 
-- **Frontend**: Next.js with TypeScript, Tailwind CSS
-- **Backend**: Node.js/Express API
-- **Database**: SQLite (ratings, preferences, cache)
+- **Frontend**: Next.js 15 with TypeScript, Tailwind CSS
+- **Backend**: Next.js API Routes
+- **Database**: SQLite with better-sqlite3
 - **Integrations**:
   - Audiobookshelf API (primary library source)
   - Hardcover.app GraphQL API (future: discovery/recommendations)
@@ -29,12 +29,12 @@ NextRead connects to your Audiobookshelf library and provides:
 ## Features
 
 ### Phase 1: Core (MVP)
-- [ ] Connect to Audiobookshelf via API
-- [ ] Display unread books from library
-- [ ] Star ratings for books (1-5 stars)
-- [ ] Star ratings for authors (1-5 stars)
+- [x] Connect to Audiobookshelf via API
+- [x] Display all books from library (read and unread)
+- [x] Star ratings for books (1-5 stars)
+- [x] Star ratings for authors (1-5 stars)
 - [ ] Basic "What's Next" recommendation based on ratings
-- [ ] Clean, responsive dark UI
+- [x] Clean, responsive dark UI
 
 ### Phase 2: Smart Recommendations
 - [ ] Genre/tag analysis from library
@@ -53,109 +53,43 @@ NextRead connects to your Audiobookshelf library and provides:
 - [ ] One-click search on indexers
 - [ ] Track "want to acquire" list
 
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                        NextRead                              │
-├─────────────────────────────────────────────────────────────┤
-│  Frontend (Next.js)                     Port: 3000           │
-│  ├─ Dashboard / "What's Next"                               │
-│  ├─ Library Browser                                         │
-│  ├─ Book Detail + Rating                                    │
-│  └─ Author Detail + Rating                                  │
-├─────────────────────────────────────────────────────────────┤
-│  Backend API (Express)                  Port: 3001           │
-│  ├─ /api/library - Cached ABS data                          │
-│  ├─ /api/ratings - Book/Author ratings                      │
-│  ├─ /api/recommendations - What's next engine               │
-│  └─ /api/sync - Sync with ABS                               │
-├─────────────────────────────────────────────────────────────┤
-│  SQLite Database                                             │
-│  ├─ books (cached from ABS)                                 │
-│  ├─ authors (cached from ABS)                               │
-│  ├─ book_ratings (user ratings)                             │
-│  ├─ author_ratings (user ratings)                           │
-│  └─ reading_history (progress snapshots)                    │
-├─────────────────────────────────────────────────────────────┤
-│  External Integrations                                       │
-│  ├─ Audiobookshelf API (your server)                        │
-│  ├─ Hardcover GraphQL API (Phase 3)                         │
-│  └─ Prowlarr API (Phase 4)                                  │
-└─────────────────────────────────────────────────────────────┘
-```
-
-## Configuration
-
-Environment variables (`.env`):
-
-```env
-# Audiobookshelf
-ABS_URL=http://your-audiobookshelf-server:13378
-ABS_API_KEY=your-api-key
-
-# Hardcover (Phase 3)
-HARDCOVER_API_KEY=your-hardcover-token
-
-# Prowlarr (Phase 4)
-PROWLARR_URL=http://prowlarr:9696
-PROWLARR_API_KEY=your-prowlarr-key
-
-# App
-PORT=3000
-DATABASE_PATH=./data/nextread.db
-```
-
-## Recommendation Algorithm (v1)
-
-The "What's Next" algorithm weighs several factors:
-
-| Factor | Weight | Description |
-|--------|--------|-------------|
-| Book Rating | 30% | Higher rated books in backlog surface first |
-| Author Rating | 25% | Prefer authors you've rated highly |
-| Genre Match | 20% | Based on genres of your 4-5 star books |
-| Recency | 15% | Recently added books get slight boost |
-| Series | 10% | Next book in a series you're reading |
-
-Books you already own (in ABS) are **always prioritized** over discovery suggestions.
-
-## Development
+## Quick Start
 
 ```bash
 # Clone the repo
-git clone https://github.com/yourusername/nextread.git
+git clone https://github.com/pannosuke/nextread.git
 cd nextread
 
 # Install dependencies
 npm install
 
 # Set up environment
-cp .env.example .env
-# Edit .env with your API keys
+cp .env.example .env.local
+# Edit .env.local with your ABS API key
 
-# Run development
+# Run development server
 npm run dev
-
-# Build for production
-docker-compose up -d
 ```
 
-## Docker Compose
+## Environment Variables
 
-```yaml
-version: '3.8'
-services:
-  nextread:
-    build: .
-    ports:
-      - "3000:3000"
-    environment:
-      - ABS_URL=${ABS_URL}
-      - ABS_API_KEY=${ABS_API_KEY}
-    volumes:
-      - ./data:/app/data
-    restart: unless-stopped
+```env
+# Audiobookshelf (Required)
+ABS_URL=http://your-audiobookshelf-server:13378
+ABS_API_KEY=your-api-key
+
+# Hardcover (Phase 3 - Optional)
+HARDCOVER_API_KEY=your-hardcover-token
+
+# Prowlarr (Phase 4 - Optional)
+PROWLARR_URL=http://prowlarr:9696
+PROWLARR_API_KEY=your-prowlarr-key
+```
+
+## Docker
+
+```bash
+docker-compose up -d
 ```
 
 ## License

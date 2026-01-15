@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  nextread:
+    build: .
+    container_name: nextread
+    ports:
+      - "3000:3000"
+    environment:
+      - ABS_URL=${ABS_URL}
+      - ABS_API_KEY=${ABS_API_KEY}
+      - DATABASE_PATH=/app/data/nextread.db
+      - NODE_ENV=production
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+    networks:
+      - nextread-network
+
+networks:
+  nextread-network:
+    driver: bridge
