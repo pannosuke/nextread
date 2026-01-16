@@ -17,7 +17,8 @@ export function Navbar() {
       if (result.error) {
         alert(`Sync failed: ${result.error}`);
       } else {
-        alert(`Synced ${result.synced} books and ${result.authors} authors`);
+        const deletedMsg = result.deleted > 0 ? `, removed ${result.deleted} deleted` : '';
+        alert(`Synced ${result.synced} books and ${result.authors} authors${deletedMsg}`);
         window.location.reload();
       }
     } catch (error) {

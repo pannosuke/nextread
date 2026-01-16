@@ -283,6 +283,27 @@ export function upsertBook(book: Omit<Book, 'rating'>): void {
   );
 }
 
+// Delete books that no longer exist in ABS (keeps Goodreads books)
+export function deleteStaleBooks(currentAbsIds: Set<string>): number {
+  const db = getDb();
+  // Get all ABS book IDs currently in the database (exclude Goodreads books which start with 'gr-')
+  const existingBooks = db.prepare(`
+    SELECT id FROM books WHERE id NOT LIKE 'gr-%'
+  `).all() as { id: string }[];
+
+  let deleted = 0;
+  for (const book of existingBooks) {
+    if (!currentAbsIds.has(book.id)) {
+      // Delete the book and its rating
+      db.prepare('DELETE FROM book_ratings WHERE book_id = ?').run(book.id);
+      db.prepare('DELETE FROM skipped_books WHERE book_id = ?').run(book.id);
+      db.prepare('DELETE FROM books WHERE id = ?').run(book.id);
+      deleted++;
+    }
+  }
+  return deleted;
+}
+
 // Author operations
 export interface AuthorWithStats extends Author {
   finished_count: number;

@@ -151,12 +151,15 @@ export async function getAuthorImage(authorId: string): Promise<string> {
 // Sync all books from ABS to local database
 export async function syncLibrary(): Promise<{
   synced: number;
+  deleted: number;
   authors: number;
   errors: string[];
 }> {
   const errors: string[] = [];
   let synced = 0;
+  let deleted = 0;
   const authorSet = new Map<string, { id: string; name: string; bookCount: number }>();
+  const currentAbsIds = new Set<string>();
 
   try {
     // Get all libraries
@@ -171,7 +174,7 @@ export async function syncLibrary(): Promise<{
     }
 
     // Import here to avoid circular dependency
-    const { upsertBook, upsertAuthor } = await import('./db');
+    const { upsertBook, upsertAuthor, deleteStaleBooks } = await import('./db');
 
     // Sync each library
     for (const library of bookLibraries) {
@@ -228,6 +231,9 @@ export async function syncLibrary(): Promise<{
             const hasAudio = (item.media.numAudioFiles || 0) > 0;
             const ebookFormat = item.media.ebookFileFormat || undefined;
 
+            // Track this ABS ID as current
+            currentAbsIds.add(item.id);
+
             upsertBook({
               id: item.id,
               abs_id: item.id,
@@ -271,12 +277,16 @@ export async function syncLibrary(): Promise<{
       });
     }
 
+    // Delete books that no longer exist in ABS
+    deleted = deleteStaleBooks(currentAbsIds);
+
   } catch (err) {
     errors.push(`Sync failed: ${err}`);
   }
 
   return {
     synced,
+    deleted,
     authors: authorSet.size,
     errors,
   };
